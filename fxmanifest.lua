@@ -6,7 +6,7 @@ use_experimental_fxv2_oal 'yes'
 name 'nex_scalemenu'
 author 'NEX Development | Donk'
 description 'Advanced Scale Menu for player peds.'
-version '1.0.0'
+version '1.0.0-hotfix1'
 
 ui_page 'web/build/index.html'
 
