@@ -1,0 +1,9 @@
+# Dev-only working files
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Node / Bun build artifacts (NUI source build dir)
+node_modules/
