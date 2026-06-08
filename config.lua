@@ -30,7 +30,7 @@ return {
         distance = 3.0,
         height = 0.4,
         lookAtHeight = 0.2,
-        lookAtSide = 0.7, -- > 0 shifts the ped to the left of frame (menu is on the right)
+        lookAtSide = 0.0, -- 0 = centered; positive shifts ped left of frame, negative right
         fov = 50.0,
         inDuration = 500,
         outDuration = 400,
@@ -92,16 +92,17 @@ return {
     ui = {
         title = "Character Scale",
         subtitle = "Adjust your character's height and build",
-        brand = "#ffffff",
+        brand = "#becfff",
         panelBg = "#0B0E13",
         surfaceBg = "#10141B",
+        -- Presets affect height only. Body slider is left alone when a preset is applied.
         presets = {
-            { name = "Child",       height = 0.65, body = 0.90 },
-            { name = "Petite",      height = 0.88, body = 0.92 },
-            { name = "Default",     height = 1.00, body = 1.00 },
-            { name = "Athletic",    height = 1.05, body = 1.10 },
-            { name = "Bodybuilder", height = 1.05, body = 1.25 },
-            { name = "Giant",       height = 1.40, body = 1.15 },
+            { name = "Child",    height = 0.65 },
+            { name = "Petite",   height = 0.88 },
+            { name = "Default",  height = 1.00 },
+            { name = "Tall",     height = 1.12 },
+            { name = "Towering", height = 1.25 },
+            { name = "Giant",    height = 1.40 },
         },
     },
 }

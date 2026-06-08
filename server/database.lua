@@ -1,3 +1,15 @@
+--[[
+    Persistence via oxmysql. Schema is auto-created on first start.
+
+    Provides on NexScale:
+      • fetchStoredScale(identifier)
+      • persistScale(identifier, scale)
+      • deleteScale(identifier)
+
+    Also exposes onPlayerLoaded as a global so framework files can call it
+    on their respective player-loaded events.
+]]
+
 local SCHEMA = [[
 CREATE TABLE IF NOT EXISTS `nex_scalemenu` (
     `identifier` VARCHAR(64) NOT NULL,
@@ -17,7 +29,7 @@ local function ensureSchema()
     end
 end
 
-function fetchStoredScale(identifier)
+function NexScale.fetchStoredScale(identifier)
     if not identifier then return nil end
     local ok, row = pcall(function()
         return MySQL.single.await(
@@ -29,11 +41,11 @@ function fetchStoredScale(identifier)
     return { height = tonumber(row.height) or 1.0, body = tonumber(row.body) or 1.0 }
 end
 
-function persistScale(identifier, scale)
+function NexScale.persistScale(identifier, scale)
     if not identifier then return end
     local normalized = NormalizeScale(scale)
     if normalized == nil or IsDefaultScale(normalized) then
-        deleteScale(identifier)
+        NexScale.deleteScale(identifier)
         return
     end
     local ok, err = pcall(function()
@@ -48,7 +60,7 @@ function persistScale(identifier, scale)
     end
 end
 
-function deleteScale(identifier)
+function NexScale.deleteScale(identifier)
     if not identifier then return end
     local ok, err = pcall(function()
         MySQL.query.await('DELETE FROM `nex_scalemenu` WHERE `identifier` = ?', { identifier })
@@ -58,14 +70,16 @@ function deleteScale(identifier)
     end
 end
 
+-- Exposed as a global so framework files (esx.lua, qb.lua, qbox.lua,
+-- standalone.lua) can call it on their player-loaded events.
 function onPlayerLoaded(identifier, source)
-    local stored = fetchStoredScale(identifier)
+    local stored = NexScale.fetchStoredScale(identifier)
 
     if stored and not IsDefaultScale(stored) then
-        scaledPlayers[tostring(source)] = NormalizeScale(stored)
+        NexScale.scaledPlayers[tostring(source)] = NormalizeScale(stored)
     end
 
-    TriggerClientEvent('nex_scalemenu:syncCurrentScaling', source, scaledPlayers)
+    TriggerClientEvent('nex_scalemenu:syncCurrentScaling', source, NexScale.scaledPlayers)
 
     if stored and not IsDefaultScale(stored) then
         TriggerClientEvent('nex_scalemenu:syncScale', -1, source, stored)
@@ -88,5 +102,5 @@ AddEventHandler('onResourceStart', function(resourceName)
 end)
 
 AddEventHandler('playerDropped', function()
-    scaledPlayers[tostring(source)] = nil
+    NexScale.scaledPlayers[tostring(source)] = nil
 end)

@@ -2,7 +2,7 @@
 
 function LoadLocale(lang)
     if not lang or lang == '' then return {} end
-    local path = ('locale/%s.json'):format(lang)
+    local path = ('locales/%s.json'):format(lang)
     local raw = LoadResourceFile(GetCurrentResourceName(), path)
     if not raw then
         print(('^1[nex_scalemenu] locale not found: %s^7'):format(path))

@@ -17,7 +17,7 @@ files {
     'web/build/app.css',
     'web/build/index.html',
     'config.lua',
-    'locale/*.json',
+    'locales/*.json',
 }
 
 shared_scripts {
@@ -25,9 +25,23 @@ shared_scripts {
 }
 
 client_scripts {
-    'client/**.lua'
+    'client/state.lua',      -- namespace, state vars, small helpers
+    'client/scaling.lua',    -- matrix math, ground snap, persistent loop, watchdog
+    'client/camera.lua',     -- cinematic camera lifecycle + framing
+    'client/menu.lua',       -- open/close, sync events, maintenance thread
+    'client/callbacks.lua',  -- NUI callbacks
+    'client/inputs.lua',     -- control disable thread + resource-stop cleanup
 }
 
 server_scripts {
-    'server/**.lua'
+    '@oxmysql/lib/MySQL.lua',
+    'server/state.lua',          -- namespace, scaledPlayers, roleCache, Config
+    'server/framework.lua',      -- framework detection + getPlayerIdentifier resolver
+    'server/permissions.lua',    -- tiered hasPermission + Discord helpers
+    'server/database.lua',       -- oxmysql persistence + onPlayerLoaded
+    'server/handlers.lua',       -- syncScale event + commands
+}
+
+escrow_ignore {
+    'config.lua',
 }
