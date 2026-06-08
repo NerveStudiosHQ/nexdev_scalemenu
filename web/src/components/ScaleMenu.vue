@@ -28,16 +28,17 @@ function clamp(v, lo, hi) {
   return Math.max(lo, Math.min(hi, v));
 }
 
+// Presets are height-only; clicking a preset never touches the body slider.
 const DEFAULT_PRESETS = [
-  { name: 'Child',       height: 0.65, body: 0.90 },
-  { name: 'Petite',      height: 0.88, body: 0.92 },
-  { name: 'Default',     height: 1.00, body: 1.00 },
-  { name: 'Athletic',    height: 1.05, body: 1.10 },
-  { name: 'Bodybuilder', height: 1.05, body: 1.25 },
-  { name: 'Giant',       height: 1.40, body: 1.15 },
+  { name: 'Child',    height: 0.65 },
+  { name: 'Petite',   height: 0.88 },
+  { name: 'Default',  height: 1.00 },
+  { name: 'Tall',     height: 1.12 },
+  { name: 'Towering', height: 1.25 },
+  { name: 'Giant',    height: 1.40 },
 ];
 
-const DEFAULT_BRAND_RGB = '62, 203, 255';
+const DEFAULT_BRAND_RGB = '255, 255, 255';
 function hexToRgb(hex) {
   if (typeof hex !== 'string') return DEFAULT_BRAND_RGB;
   const h = hex.replace('#', '').trim();
@@ -65,7 +66,7 @@ const dragging = ref(false);
 
 const title = ref('Character Scale');
 const subtitle = ref("Adjust your character's height and build");
-const brandColor = ref('#3ECBFF');
+const brandColor = ref('#ffffff');
 const panelBg = ref('#0B0E13');
 const surfaceBg = ref('#10141B');
 const presets = ref(DEFAULT_PRESETS);
@@ -73,15 +74,11 @@ const presets = ref(DEFAULT_PRESETS);
 const locale = ref({});
 
 const heightLabel = computed(() => formatHeight(currentHeight.value * BASE_INCHES));
-const minHeightLabel = computed(() => formatHeight(minHeight.value * BASE_INCHES));
-const maxHeightLabel = computed(() => formatHeight(maxHeight.value * BASE_INCHES));
-const heightRangeLabel = computed(() => `${minHeightLabel.value} — ${maxHeightLabel.value}`);
 const currentCm = computed(() => Math.round(currentHeight.value * BASE_CM));
+const heightScaleFactor = computed(() => `${currentHeight.value.toFixed(2)}×`);
 
 const bodyLabel = computed(() => bodyDescriptor(currentBody.value));
-const minBodyLabel = computed(() => bodyDescriptor(minBody.value));
-const maxBodyLabel = computed(() => bodyDescriptor(maxBody.value));
-const bodyRangeLabel = computed(() => `${minBodyLabel.value} — ${maxBodyLabel.value}`);
+const bodyScaleFactor = computed(() => `${currentBody.value.toFixed(2)}×`);
 const weightLbs = computed(() => Math.round(BASE_LBS * currentHeight.value ** 3 * currentBody.value ** 2));
 const weightKg = computed(() => Math.round(BASE_KG * currentHeight.value ** 3 * currentBody.value ** 2));
 
@@ -114,7 +111,32 @@ function onBodySlide(e) {
   currentBody.value = parseFloat(e.target.value);
   pushUpdate();
 }
-// Drag-to-rotate the ped. Pixels of horizontal mouse movement → degrees.
+function reset() {
+  currentHeight.value = 1.0;
+  currentBody.value = 1.0;
+  pushUpdate();
+}
+function applyPreset(preset) {
+  // Height only — body slider stays at whatever the user set it to.
+  currentHeight.value = clamp(preset.height, minHeight.value, maxHeight.value);
+  pushUpdate();
+}
+function confirm() {
+  callNui('save_scale', { height: currentHeight.value, body: currentBody.value });
+}
+function close() {
+  callNui('close_menu');
+}
+
+const activePresetName = computed(() => {
+  // Match on height only — body is independent of presets now.
+  const found = presets.value.find(
+    (p) => Math.abs(p.height - currentHeight.value) < 0.015
+  );
+  return found ? found.name : null;
+});
+
+// Drag-to-rotate
 const DRAG_SENSITIVITY = 0.4;
 let dragHeading = 0;
 let lastDragX = 0;
@@ -123,9 +145,6 @@ function onDragMove(e) {
   if (!dragging.value) return;
   const deltaX = e.clientX - lastDragX;
   lastDragX = e.clientX;
-  // Drag right → ped's right side rotates into view (CCW from above in
-  // GTA = heading INCREASES). Camera-orbit feel: user virtually moves
-  // around the ped in the direction they drag.
   dragHeading = (((dragHeading + deltaX * DRAG_SENSITIVITY) % 360) + 360) % 360;
   callNui('rotate_ped', { heading: dragHeading });
 }
@@ -143,26 +162,6 @@ function onDragStart(e) {
   document.addEventListener('mouseup', onDragEnd);
   e.preventDefault();
 }
-function reset() {
-  currentHeight.value = 1.0;
-  currentBody.value = 1.0;
-  pushUpdate();
-}
-function applyPreset(preset) {
-  currentHeight.value = clamp(preset.height, minHeight.value, maxHeight.value);
-  currentBody.value = clamp(preset.body, minBody.value, maxBody.value);
-  pushUpdate();
-}
-function confirm() {
-  callNui('save_scale', { height: currentHeight.value, body: currentBody.value });
-}
-
-const activePresetName = computed(() => {
-  const found = presets.value.find(
-    (p) => Math.abs(p.height - currentHeight.value) < 0.015 && Math.abs(p.body - currentBody.value) < 0.015
-  );
-  return found ? found.name : null;
-});
 
 function handleMessage(msg) {
   if (msg.action === 'visible') {
@@ -201,7 +200,6 @@ function handleMessage(msg) {
       presets.value = ui.presets.map((p) => ({
         name: String(p.name),
         height: Number(p.height) || 1,
-        body: Number(p.body) || 1,
       }));
     }
   }
@@ -221,7 +219,6 @@ watch(visible, (v) => {
     loadingTimer = null;
   }
   if (v) {
-    // Loading circle first, then the panel fades in.
     loading.value = true;
     panelVisible.value = false;
     loadingTimer = setTimeout(() => {
@@ -251,20 +248,19 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <!-- Loading screen: shows FIRST, full-screen, before anything else -->
+  <!-- Loading -->
   <Transition name="loader">
     <div v-if="loading" class="fixed inset-0 flex items-center justify-center pointer-events-none font-sans loader-screen" :style="panelStyle">
       <div class="loading-spinner"></div>
     </div>
   </Transition>
 
-  <!-- In-menu vignette: appears AFTER loading, with the menu -->
+  <!-- Vignette -->
   <Transition name="vignette-menu">
     <div v-if="panelVisible" class="vignette vignette-menu-bg" :style="panelStyle"></div>
   </Transition>
 
-  <!-- Drag-to-rotate overlay: full screen, captures mouse drags outside the
-       panel. Panel is later in DOM so its clicks win over the overlay. -->
+  <!-- Drag-to-rotate overlay -->
   <div
     v-if="panelVisible"
     class="fixed inset-0 rotate-overlay"
@@ -272,114 +268,125 @@ onBeforeUnmount(() => {
     @mousedown="onDragStart"
   ></div>
 
-  <!-- Panel -->
-  <Transition name="panel">
-    <div v-if="panelVisible" class="fixed inset-0 flex items-center justify-end py-6 pr-12 pointer-events-none font-sans panel-layer" :style="panelStyle">
-      <div class="relative pointer-events-auto w-[392px] rounded-2xl px-7 pt-7 pb-6 shadow-panel"
-        :style="{ backgroundColor: 'var(--panel-bg)' }">
+  <!-- TOP CENTER — title chip -->
+  <Transition name="top-bar">
+    <div v-if="panelVisible" class="fixed top-12 left-1/2 -translate-x-1/2 pointer-events-none font-sans z-10" :style="panelStyle">
+      <div class="pointer-events-auto top-shell px-8 py-3.5 text-center">
+        <h2 class="text-[18px] font-semibold tracking-tight" :style="{ color: 'var(--brand)' }">{{ title }}</h2>
+        <p class="text-[14px] font-medium text-zinc-300 mt-1">{{ subtitle }}</p>
+      </div>
+    </div>
+  </Transition>
 
-        <button
-          type="button"
-          @click="callNui('close_menu')"
-          class="absolute top-3.5 right-3.5 w-7 h-7 flex items-center justify-center text-zinc-400 hover:text-white text-[18px] leading-none font-medium rounded-md transition hover:bg-white/[0.08] active:scale-[0.92]"
-          aria-label="Close"
-        >×</button>
+  <!-- TOP RIGHT — close X (independent floating chip) -->
+  <Transition name="top-bar">
+    <button
+      v-if="panelVisible"
+      type="button"
+      @click="close"
+      class="fixed top-12 right-12 pointer-events-auto top-shell w-12 h-12 flex items-center justify-center text-zinc-300 hover:text-white text-[22px] leading-none transition hover:bg-white/[0.06] active:scale-[0.94] font-sans z-10"
+      :style="panelStyle"
+      aria-label="Close"
+    >×</button>
+  </Transition>
 
-        <h2 class="text-[17px] font-semibold tracking-tight" :style="{ color: 'var(--brand)' }">
-          {{ title }}
-        </h2>
-        <p class="mt-1 text-[13px] font-normal text-zinc-500">{{ subtitle }}</p>
+  <!-- LEFT — compact stats card, vertically centered -->
+  <Transition name="left">
+    <div v-if="panelVisible" class="fixed left-12 top-1/2 -translate-y-1/2 w-[300px] pointer-events-none font-sans z-10" :style="panelStyle">
+      <div class="pointer-events-auto side-shell p-7">
+        <div class="text-[14px] font-semibold text-zinc-300">Height</div>
+        <div class="tnum mt-2.5 text-[46px] leading-none font-extrabold tracking-[-0.02em]" :style="{ color: 'var(--brand)' }">{{ heightLabel }}</div>
+        <div class="tnum mt-2 text-[15px] font-semibold" :style="{ color: 'var(--brand)' }">{{ currentCm }} cm</div>
 
-        <div class="mt-5 grid grid-cols-2 gap-3">
-          <div class="rounded-xl py-6 text-center ring-1 ring-inset ring-white/5"
-            :style="{ backgroundColor: 'var(--surface-bg)' }">
-            <div class="tnum text-[34px] leading-none font-extrabold tracking-[-0.02em]" :style="{ color: 'var(--brand)' }">
-              {{ heightLabel }}
-            </div>
-            <div class="tnum mt-2 text-[12px] font-normal text-zinc-500">{{ currentCm }} cm</div>
+        <div class="my-6 h-px bg-white/[0.06]"></div>
+
+        <div class="text-[14px] font-semibold text-zinc-300">Build</div>
+        <div class="mt-2.5 text-[30px] leading-none font-extrabold tracking-[-0.015em]" :style="{ color: 'var(--brand)' }">{{ bodyLabel }}</div>
+        <div class="tnum mt-2 text-[15px] font-semibold" :style="{ color: 'var(--brand)' }">{{ weightLbs }} lbs <span class="text-zinc-500">·</span> {{ weightKg }} kg</div>
+
+        <div class="my-6 h-px bg-white/[0.06]"></div>
+
+        <div class="text-[14px] font-semibold text-zinc-300">Scale</div>
+        <div class="mt-2.5 flex items-center justify-between">
+          <span class="text-[14px] font-medium text-zinc-200">Height</span>
+          <span class="tnum text-[15px] font-bold" :style="{ color: 'var(--brand)' }">{{ heightScaleFactor }}</span>
+        </div>
+        <div class="mt-2 flex items-center justify-between">
+          <span class="text-[14px] font-medium text-zinc-200">Body</span>
+          <span class="tnum text-[15px] font-bold" :style="{ color: 'var(--brand)' }">{{ bodyScaleFactor }}</span>
+        </div>
+      </div>
+    </div>
+  </Transition>
+
+  <!-- RIGHT — compact controls card, vertically centered -->
+  <Transition name="right">
+    <div v-if="panelVisible" class="fixed right-12 top-1/2 -translate-y-1/2 w-[380px] pointer-events-none font-sans z-10" :style="panelStyle">
+      <div class="pointer-events-auto side-shell p-7">
+
+        <!-- Height slider -->
+        <div>
+          <div class="flex items-baseline justify-between">
+            <span class="text-[14px] font-semibold text-zinc-200">Height</span>
+            <span class="tnum text-[14px] font-semibold" :style="{ color: 'var(--brand)' }">{{ heightLabel }}</span>
           </div>
-          <div class="rounded-xl py-6 text-center ring-1 ring-inset ring-white/5"
-            :style="{ backgroundColor: 'var(--surface-bg)' }">
-            <div class="text-[28px] leading-none font-extrabold tracking-[-0.015em]" :style="{ color: 'var(--brand)' }">
-              {{ bodyLabel }}
-            </div>
-            <div class="tnum mt-2 text-[12px] font-normal text-zinc-500">{{ weightLbs }} lbs · {{ weightKg }} kg</div>
+          <div class="relative mt-3.5 h-6">
+            <div class="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-[3px] rounded-full bg-white/10"></div>
+            <div class="absolute left-0 top-1/2 -translate-y-1/2 h-[3px] rounded-full"
+              :style="{ width: heightProgress + '%', backgroundColor: 'var(--brand)' }"></div>
+            <div class="pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 h-3 w-[2px] rounded-full bg-white/25"
+              :style="{ left: heightAvgProgress + '%' }"></div>
+            <input type="range" class="scale-input absolute inset-0 w-full h-6 cursor-pointer"
+              :min="minHeight" :max="maxHeight" step="0.01" :value="currentHeight" @input="onHeightSlide" />
           </div>
         </div>
 
+        <!-- Body slider -->
         <div class="mt-5">
-          <div class="grid grid-cols-3 gap-2">
-            <button
-              v-for="p in presets"
-              :key="p.name"
-              type="button"
-              @click="applyPreset(p)"
-              :class="[
-                'rounded-md py-2 text-[12px] font-semibold tracking-tight transition active:scale-[0.97]',
-                activePresetName === p.name
-                  ? 'preset-active'
-                  : 'bg-white/[0.02] text-zinc-300 ring-1 ring-inset ring-white/10 hover:bg-white/[0.06] hover:text-zinc-100'
-              ]"
-            >
-              {{ p.name }}
-            </button>
+          <div class="flex items-baseline justify-between">
+            <span class="text-[14px] font-semibold text-zinc-200">Build</span>
+            <span class="text-[14px] font-semibold" :style="{ color: 'var(--brand)' }">{{ bodyLabel }}</span>
+          </div>
+          <div class="relative mt-3.5 h-6">
+            <div class="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-[3px] rounded-full bg-white/10"></div>
+            <div class="absolute left-0 top-1/2 -translate-y-1/2 h-[3px] rounded-full"
+              :style="{ width: bodyProgress + '%', backgroundColor: 'var(--brand)' }"></div>
+            <div class="pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 h-3 w-[2px] rounded-full bg-white/25"
+              :style="{ left: bodyAvgProgress + '%' }"></div>
+            <input type="range" class="scale-input absolute inset-0 w-full h-6 cursor-pointer"
+              :min="minBody" :max="maxBody" step="0.01" :value="currentBody" @input="onBodySlide" />
           </div>
         </div>
 
-        <div class="mt-6 space-y-5">
-          <!-- Height slider -->
-          <div>
-            <div class="flex items-baseline justify-between">
-              <span class="text-[13px] font-semibold text-zinc-200">Height</span>
-              <span class="tnum text-[12px] font-medium text-zinc-500">{{ heightRangeLabel }}</span>
-            </div>
-            <div class="relative mt-3 h-5">
-              <div class="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-[3px] rounded-full bg-white/10"></div>
-              <div class="absolute left-0 top-1/2 -translate-y-1/2 h-[3px] rounded-full"
-                :style="{ width: heightProgress + '%', backgroundColor: 'var(--brand)' }"></div>
-              <div class="pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 h-2.5 w-[2px] rounded-full bg-white/30"
-                :style="{ left: heightAvgProgress + '%' }"></div>
-              <input type="range" class="scale-input absolute inset-0 w-full h-5 cursor-pointer"
-                :min="minHeight" :max="maxHeight" step="0.01" :value="currentHeight" @input="onHeightSlide" />
-            </div>
-            <div class="relative mt-3 h-4 text-[11px] font-medium text-zinc-500 tnum">
-              <span class="absolute left-0">{{ minHeightLabel }}</span>
-              <span class="absolute -translate-x-1/2 whitespace-nowrap" :style="{ left: heightAvgProgress + '%' }">6'0" avg</span>
-              <span class="absolute right-0">{{ maxHeightLabel }}</span>
-            </div>
-          </div>
+        <div class="my-6 h-px bg-white/[0.06]"></div>
 
-          <!-- Body slider -->
-          <div>
-            <div class="flex items-baseline justify-between">
-              <span class="text-[13px] font-semibold text-zinc-200">Body</span>
-              <span class="text-[12px] font-medium text-zinc-500">{{ bodyRangeLabel }}</span>
-            </div>
-            <div class="relative mt-3 h-5">
-              <div class="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-[3px] rounded-full bg-white/10"></div>
-              <div class="absolute left-0 top-1/2 -translate-y-1/2 h-[3px] rounded-full"
-                :style="{ width: bodyProgress + '%', backgroundColor: 'var(--brand)' }"></div>
-              <div class="pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 h-2.5 w-[2px] rounded-full bg-white/30"
-                :style="{ left: bodyAvgProgress + '%' }"></div>
-              <input type="range" class="scale-input absolute inset-0 w-full h-5 cursor-pointer"
-                :min="minBody" :max="maxBody" step="0.01" :value="currentBody" @input="onBodySlide" />
-            </div>
-            <div class="relative mt-3 h-4 text-[11px] font-medium text-zinc-500">
-              <span class="absolute left-0">{{ minBodyLabel }}</span>
-              <span class="absolute -translate-x-1/2 whitespace-nowrap" :style="{ left: bodyAvgProgress + '%' }">Average</span>
-              <span class="absolute right-0">{{ maxBodyLabel }}</span>
-            </div>
-          </div>
-
+        <!-- Presets — 2 columns -->
+        <div class="text-[14px] font-semibold text-zinc-300">Presets</div>
+        <div class="mt-3.5 grid grid-cols-2 gap-2.5">
+          <button
+            v-for="p in presets"
+            :key="p.name"
+            type="button"
+            @click="applyPreset(p)"
+            :class="[
+              'rounded-full py-2.5 text-[13px] font-semibold tracking-tight transition active:scale-[0.96]',
+              activePresetName === p.name ? 'preset-active' : 'preset-idle'
+            ]"
+          >
+            {{ p.name }}
+          </button>
         </div>
 
-        <div class="mt-7 grid grid-cols-2 gap-3">
+        <div class="my-6 h-px bg-white/[0.06]"></div>
+
+        <!-- Actions -->
+        <div class="grid grid-cols-2 gap-2.5">
           <button type="button" @click="reset"
-            class="rounded-lg border border-white/15 bg-white/[0.02] py-3 text-[14px] font-semibold tracking-tight text-zinc-100 transition hover:bg-white/[0.06] hover:border-white/25 active:scale-[0.985]">
+            class="rounded-full py-3 text-[14px] font-semibold text-zinc-200 border border-white/15 bg-white/[0.02] transition hover:bg-white/[0.07] hover:border-white/25 active:scale-[0.985]">
             Reset
           </button>
           <button type="button" @click="confirm"
-            class="rounded-lg py-3 text-[14px] font-bold tracking-tight text-black transition active:scale-[0.985] confirm-button"
+            class="rounded-full py-3 text-[14px] font-bold tracking-tight text-black transition active:scale-[0.985] confirm-button"
             :style="{ backgroundColor: 'var(--brand)' }">
             Confirm
           </button>
@@ -390,102 +397,122 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+/* Top bar shell (title chip + close button) */
+.top-shell {
+  background: var(--panel-bg);
+  border-radius: 14px;
+  box-shadow:
+    0 12px 30px -10px rgba(0,0,0,0.55),
+    0 0 0 1px rgba(255,255,255,0.05) inset;
+}
+
+/* Side panels (left stats + right controls) */
+.side-shell {
+  background: var(--panel-bg);
+  border-radius: 18px;
+  box-shadow:
+    0 24px 60px -14px rgba(0,0,0,0.65),
+    0 0 0 1px rgba(255,255,255,0.04) inset,
+    0 1px 0 rgba(255,255,255,0.05) inset;
+}
+
+/* Presets */
+.preset-idle {
+  background-color: rgba(255,255,255,0.02);
+  color: rgb(212, 212, 216);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
+}
+.preset-idle:hover {
+  background-color: rgba(255,255,255,0.06);
+  color: white;
+}
 .preset-active {
-  background-color: rgba(var(--brand-rgb), 0.15);
+  background-color: rgba(var(--brand-rgb), 0.18);
   color: var(--brand);
-  box-shadow: inset 0 0 0 1px rgba(var(--brand-rgb), 0.4);
+  box-shadow: inset 0 0 0 1px rgba(var(--brand-rgb), 0.45);
 }
 .confirm-button {
-  box-shadow: 0 4px 18px -4px rgba(var(--brand-rgb), 0.55);
+  box-shadow: 0 6px 20px -6px rgba(var(--brand-rgb), 0.55);
 }
 .confirm-button:hover {
   filter: brightness(1.08);
 }
 
+/* Slider */
 .scale-input { -webkit-appearance: none; appearance: none; background: transparent; }
 .scale-input::-webkit-slider-runnable-track { height: 3px; background: transparent; }
 .scale-input::-webkit-slider-thumb {
   -webkit-appearance: none; appearance: none;
   width: 20px; height: 20px; border-radius: 9999px;
   background: #ffffff; border: 0; cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55), 0 0 0 4px rgba(255, 255, 255, 0.04);
+  box-shadow: 0 4px 14px rgba(0,0,0,0.55), 0 0 0 4px rgba(255,255,255,0.04);
   margin-top: -8.5px;
   transition: transform 0.12s ease;
 }
-.scale-input:hover::-webkit-slider-thumb { transform: scale(1.06); }
-.scale-input:active::-webkit-slider-thumb { transform: scale(1.1); }
+.scale-input:hover::-webkit-slider-thumb { transform: scale(1.08); }
+.scale-input:active::-webkit-slider-thumb { transform: scale(1.14); }
 .scale-input::-moz-range-track { height: 3px; background: transparent; border: 0; }
 .scale-input::-moz-range-thumb {
   width: 20px; height: 20px; border-radius: 9999px;
   background: #ffffff; border: 0; cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55), 0 0 0 4px rgba(255, 255, 255, 0.04);
+  box-shadow: 0 4px 14px rgba(0,0,0,0.55), 0 0 0 4px rgba(255,255,255,0.04);
   transition: transform 0.12s ease;
 }
-.scale-input:hover::-moz-range-thumb { transform: scale(1.06); }
-.scale-input:active::-moz-range-thumb { transform: scale(1.1); }
+.scale-input:hover::-moz-range-thumb { transform: scale(1.08); }
+.scale-input:active::-moz-range-thumb { transform: scale(1.14); }
 .scale-input:focus { outline: none; }
 
-/* Vignettes — pure radial gradient overlays, no backdrop-filter */
-.vignette {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 10;
-}
+/* Vignettes / loader / drag overlay (unchanged from before) */
+.vignette { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
 .vignette-menu-bg {
   background: radial-gradient(ellipse 85% 70% at center, rgba(0,0,0,0) 35%, rgba(0,0,0,0.78) 100%);
   z-index: 5;
 }
 
-/* Loading screen */
-.loader-screen {
-  background: rgba(0, 0, 0, 0.55);
-  z-index: 30;
-}
-
-/* Drag-to-rotate overlay — invisible, captures mouse outside the panel */
-.rotate-overlay {
-  z-index: 6;
-  pointer-events: auto;
-  cursor: grab;
-  background: transparent;
-}
-.rotate-overlay.is-dragging {
-  cursor: grabbing;
-}
-
-/* Panel must sit ABOVE the drag overlay so its sliders/buttons win clicks. */
-.panel-layer {
-  z-index: 7;
-}
+.loader-screen { background: rgba(0,0,0,0.55); z-index: 30; }
 .loading-spinner {
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  border: 4px solid rgba(255, 255, 255, 0.10);
+  width: 72px; height: 72px; border-radius: 50%;
+  border: 4px solid rgba(255,255,255,0.10);
   border-top-color: var(--brand);
   animation: spinner-rotate 0.85s linear infinite;
   box-shadow: 0 6px 24px -6px rgba(var(--brand-rgb), 0.55);
 }
-@keyframes spinner-rotate {
-  to { transform: rotate(360deg); }
-}
+@keyframes spinner-rotate { to { transform: rotate(360deg); } }
 
-/* Vue Transitions */
-.panel-enter-active {
-  transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1), transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+.rotate-overlay {
+  z-index: 6;
+  pointer-events: auto;
+  background: transparent;
 }
-.panel-leave-active {
-  transition: opacity 0.18s cubic-bezier(0.4, 0, 0.2, 1), transform 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+.rotate-overlay.is-dragging { cursor: grabbing; }
+
+/* Transitions — top slides down, left/right slide in from their edges */
+.top-bar-enter-active {
+  transition: opacity 0.3s cubic-bezier(0.16,1,0.3,1), transform 0.3s cubic-bezier(0.16,1,0.3,1);
 }
-.panel-enter-from {
-  opacity: 0;
-  transform: translateY(10px) scale(0.97);
+.top-bar-leave-active {
+  transition: opacity 0.18s cubic-bezier(0.4,0,0.2,1), transform 0.18s cubic-bezier(0.4,0,0.2,1);
 }
-.panel-leave-to {
-  opacity: 0;
-  transform: translateY(6px) scale(0.985);
+.top-bar-enter-from { opacity: 0; transform: translateY(-18px); }
+.top-bar-leave-to   { opacity: 0; transform: translateY(-12px); }
+
+.left-enter-active {
+  transition: opacity 0.32s cubic-bezier(0.16,1,0.3,1), transform 0.32s cubic-bezier(0.16,1,0.3,1);
 }
+.left-leave-active {
+  transition: opacity 0.2s cubic-bezier(0.4,0,0.2,1), transform 0.2s cubic-bezier(0.4,0,0.2,1);
+}
+.left-enter-from { opacity: 0; transform: translateX(-28px); }
+.left-leave-to   { opacity: 0; transform: translateX(-18px); }
+
+.right-enter-active {
+  transition: opacity 0.32s cubic-bezier(0.16,1,0.3,1), transform 0.32s cubic-bezier(0.16,1,0.3,1);
+}
+.right-leave-active {
+  transition: opacity 0.2s cubic-bezier(0.4,0,0.2,1), transform 0.2s cubic-bezier(0.4,0,0.2,1);
+}
+.right-enter-from { opacity: 0; transform: translateX(28px); }
+.right-leave-to   { opacity: 0; transform: translateX(18px); }
 
 .vignette-menu-enter-active { transition: opacity 0.3s ease-out; }
 .vignette-menu-leave-active { transition: opacity 0.22s ease-in; }
