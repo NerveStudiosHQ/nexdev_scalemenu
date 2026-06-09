@@ -46,7 +46,7 @@ return {
     blockWeapons = true,
 
     permissions = {
-        enabled = false,
+        enabled = true,
 
         -- Granted to everyone when permissions.enabled = false, or as a baseline
         defaultPermissions = {
