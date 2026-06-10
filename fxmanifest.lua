@@ -40,6 +40,7 @@ server_scripts {
     'server/permissions.lua',    -- tiered hasPermission + Discord helpers
     'server/database.lua',       -- oxmysql persistence + onPlayerLoaded
     'server/handlers.lua',       -- syncScale event + commands
+    'server/version_check.lua',  -- NEX update notifier
 }
 
 escrow_ignore {
