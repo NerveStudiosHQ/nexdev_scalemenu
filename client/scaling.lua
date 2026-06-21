@@ -100,11 +100,16 @@ function NexScale.snapLocalPedToGround(heightScale)
 end
 
 -- Persistent scale loop — runs for each player whose syncedScales entry is set.
-function NexScale.startScale(src, playerId, scale)
+function NexScale.startScale(src, scale)
     CreateThread(function()
         while NexScale.syncedScales[tostring(src)] ~= nil do
             local s = NexScale.syncedScales[tostring(src)]
-            local ped = NexScale.targetPedFor(playerId)
+            -- Re-resolve from the server id every frame. A remote player moves
+            -- in and out of streaming scope, which changes (or invalidates)
+            -- their local index, so resolving fresh keeps the scale on the
+            -- right ped — and on nobody while they're out of scope, never on
+            -- our own ped.
+            local ped = NexScale.targetPedForServer(src)
             if DoesEntityExist(ped) then
                 NexScale.applyScaleToEntity(ped, s.height, s.body)
                 local speedCfg = NexScale.Config.scaling and NexScale.Config.scaling.scaleSpeed

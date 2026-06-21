@@ -23,8 +23,8 @@ end)
 
 RegisterNetEvent('nex_scalemenu:syncScale', function(src, scale)
     scale = NormalizeScale(scale)
-    local targetPlayerId = GetPlayerFromServerId(src)
     local key = tostring(src)
+    local isLocal = src == GetPlayerServerId(PlayerId())
     local existing = NexScale.syncedScales[key]
 
     -- Already in sync (e.g. server echoed back the scale we just optimistically applied)
@@ -32,7 +32,7 @@ RegisterNetEvent('nex_scalemenu:syncScale', function(src, scale)
 
     if existing ~= nil then
         NexScale.syncedScales[key] = nil
-        local ped = NexScale.targetPedFor(targetPlayerId)
+        local ped = NexScale.targetPedForServer(src)
         if DoesEntityExist(ped) then
             NexScale.applyScaleToEntity(ped, 1.0, 1.0)
         end
@@ -40,13 +40,12 @@ RegisterNetEvent('nex_scalemenu:syncScale', function(src, scale)
     end
 
     NexScale.syncedScales[key] = scale
-    local isLocal = targetPlayerId == PlayerId()
     if scale ~= nil then
         if isLocal then NexScale.snapLocalPedToGround(scale.height) end
-        NexScale.startScale(src, targetPlayerId, scale)
+        NexScale.startScale(src, scale)
     else
         if isLocal then NexScale.snapLocalPedToGround(1.0) end
-        local ped = NexScale.targetPedFor(targetPlayerId)
+        local ped = NexScale.targetPedForServer(src)
         if DoesEntityExist(ped) then
             NexScale.applyScaleToEntity(ped, 1.0, 1.0)
         end
@@ -71,7 +70,7 @@ RegisterNetEvent('nex_scalemenu:openMenu', function(currentScale)
         local normalized = NormalizeScale(currentScale)
         if not NexScale.scalesEqual(NexScale.syncedScales[key], normalized) then
             NexScale.syncedScales[key] = normalized
-            NexScale.startScale(serverId, PlayerId(), normalized)
+            NexScale.startScale(serverId, normalized)
         end
     end
 

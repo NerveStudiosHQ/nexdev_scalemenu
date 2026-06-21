@@ -37,7 +37,7 @@ RegisterNUICallback('save_scale', function(data, cb)
     -- Optimistic local apply so the persistent loop is already running when
     -- the server echo arrives — no flicker between Confirm and re-sync.
     NexScale.syncedScales[tostring(serverId)] = scale
-    NexScale.startScale(serverId, PlayerId(), scale)
+    NexScale.startScale(serverId, scale)
 
     TriggerServerEvent('nex_scalemenu:syncScale', scale)
     NexScale.preMenuScale = nil
@@ -55,7 +55,7 @@ RegisterNUICallback('close_menu', function(data, cb)
     local restore = NexScale.preMenuScale
     if restore ~= nil then
         NexScale.syncedScales[key] = restore
-        NexScale.startScale(serverId, PlayerId(), restore)
+        NexScale.startScale(serverId, restore)
     else
         NexScale.syncedScales[key] = nil
         local ped = PlayerPedId()

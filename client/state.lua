@@ -28,8 +28,21 @@ NexScale.syncedScales = {}          -- per-source { height, body }
 
 -- Helpers ─────────────────────────────────────────────────────────────────
 
-function NexScale.targetPedFor(playerId)
-    if playerId == PlayerId() then return PlayerPedId() end
+-- Resolve the ped to scale for a given *server* id. We resolve from the server
+-- id (not a cached local player index) on every call so remote scaling stays
+-- correct as players stream in and out of scope.
+--
+-- Critical: GetPlayerFromServerId returns -1 for any player not currently in
+-- scope, and GetPlayerPed(-1) returns the LOCAL player's ped. A naive lookup
+-- therefore lands every out-of-scope player's scale on *us* — the
+-- "I shrink myself and everyone else shrinks too" bug. Guard the -1 case so an
+-- unresolved player maps to no ped (0) rather than ourselves.
+function NexScale.targetPedForServer(serverId)
+    if serverId == GetPlayerServerId(PlayerId()) then
+        return PlayerPedId()
+    end
+    local playerId = GetPlayerFromServerId(serverId)
+    if playerId == nil or playerId < 0 then return 0 end
     return GetPlayerPed(playerId)
 end
 
