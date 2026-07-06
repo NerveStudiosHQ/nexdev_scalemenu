@@ -4,7 +4,7 @@ lua54 'yes'
 use_experimental_fxv2_oal 'yes'
 
 name 'nex_scalemenu'
-author 'NEX Development | Donk'
+author 'NEX.dev (donk, wreckz, 6disr)'
 description 'Advanced Scale Menu for player peds.'
 version '1.0.2'
 
