@@ -3,6 +3,18 @@
 All notable changes to **nex_scalemenu** are documented here.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## v1.0.3
+
+### Fixed
+- **Teleporting on Roofs while walking into shadows / under objects.**
+- **Scale Sync**
+- **Hitboxes match your size better.** Shorter and taller presets stay easier to hit
+  without the collision box feeling wildly off.
+
+### Changed
+- **Discord bot token moved to `server.cfg` ** Add
+  `set nex_scalemenu_discord_bot_token "token"`
+  
 ## v1.0.2
 
 ### Fixed

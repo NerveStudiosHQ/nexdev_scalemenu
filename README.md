@@ -114,11 +114,14 @@ add_ace group.admin nex_scalemenu.admin allow
 1. Create a Discord application + bot at <https://discord.com/developers/applications>, copy the **Bot Token**.
 2. Enable the **Server Members Intent** in the bot's settings.
 3. Invite the bot to your guild with at least the *View Server Members* permission.
-4. In `config.lua`:
+4. In `server.cfg` (not `config.lua` — keeps the token out of the resource folder):
+   ```cfg
+   set nex_scalemenu_discord_bot_token "your-bot-token-here"
+   ```
+5. In `config.lua`:
    ```lua
    discord = {
        enabled  = true,
-       botToken = "your-bot-token-here",
        guildId  = "your-guild-id",
        roles = {
            ["123456789012345678"] = {

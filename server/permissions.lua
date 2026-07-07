@@ -9,10 +9,16 @@ function NexScale.getDiscordId(source)
     return nil
 end
 
+-- Bot token is read from server.cfg: set nex_scalemenu_discord_bot_token "..."
+function NexScale.getDiscordBotToken()
+    return GetConvar('nex_scalemenu_discord_bot_token', '')
+end
+
 function NexScale.fetchDiscordRoles(discordId)
     local cfg = NexScale.Config.permissions and NexScale.Config.permissions.discord
     if not cfg or not cfg.enabled then return {} end
-    if not cfg.botToken or cfg.botToken == "" then return {} end
+    local botToken = NexScale.getDiscordBotToken()
+    if botToken == "" then return {} end
     if not cfg.guildId  or cfg.guildId  == "" then return {} end
 
     local url = ('https://discord.com/api/v10/guilds/%s/members/%s'):format(cfg.guildId, discordId)
@@ -29,7 +35,7 @@ function NexScale.fetchDiscordRoles(discordId)
         end
         p:resolve(data.roles)
     end, 'GET', '', {
-        ['Authorization'] = 'Bot ' .. cfg.botToken,
+        ['Authorization'] = 'Bot ' .. botToken,
         ['Content-Type']  = 'application/json',
     })
 

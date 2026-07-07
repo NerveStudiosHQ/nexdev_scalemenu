@@ -22,6 +22,13 @@ return {
             enabled = false,
             inverse = true,
         },
+        -- Hitbox
+        hitbox = {
+            enabled = true,
+            baseRadius = 0.35,  -- freemode capsule at 1.0 scale
+            minRadius  = 0.28,  -- floor for small scales
+            maxRadius  = 0.52,  -- cap for Giant scales
+        },
     },
 
     -- Cinematic camera while the menu is open
@@ -30,7 +37,7 @@ return {
         distance = 3.0,
         height = 0.4,
         lookAtHeight = 0.2,
-        lookAtSide = 0.0, -- 0 = centered; positive shifts ped left of frame, negative right
+        lookAtSide = 0.0,
         fov = 50.0,
         inDuration = 500,
         outDuration = 400,
@@ -72,14 +79,13 @@ return {
         },
 
         -- Discord role-based permissions.
+        --   Bot token goes in server.cfg (not here): set nex_scalemenu_discord_bot_token "..."
         --   Requires a Discord bot in your guild with the "View Server Members" intent.
-        --   Bot token: https://discord.com/developers/applications
         --   Guild ID:  enable Developer Mode in Discord, right-click your server icon, "Copy Server ID"
         --   Role IDs:  right-click a role in Server Settings → Roles → "Copy Role ID"
         --   Roles are checked top-to-bottom; first match wins.
         discord = {
             enabled = false,
-            botToken = "",
             guildId  = "",
             cacheSeconds = 300,
             roles = {
