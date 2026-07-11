@@ -134,13 +134,17 @@ add_ace group.admin nex_scalemenu.admin allow
 
 ## Localization
 
-Locale strings live in `locale/<lang>.json`. To switch language, change one line in `config.lua`:
+Locale strings live in `locales/<lang>.json`. To switch language, change one line in `config.lua`:
 
 ```lua
-locale = LoadLocale("es"),  -- en, es, or your own
+locale = "es",  -- en, es, or your own
 ```
 
-To add a new language, drop `locale/<code>.json` in the folder with the same keys as `en.json` and point `LoadLocale` at it.
+To add a new language, drop `locales/<code>.json` in the folder with the same keys as `en.json` and set `locale` to its code.
+
+Every user-facing string is covered: menu labels and buttons (`title`, `subtitle`, `height`, `build`, `body`, `scale`, `presets`, `reset`, `confirm`, `close`), units (`unit_cm`, `unit_lbs`, `unit_kg`), build descriptors (`build_skinny` … `build_heavy`), preset names (`preset_child` … `preset_giant`), and notifications (`not_allowed_gender`). Missing keys fall back to English, so partial locale files still work.
+
+Custom presets defined in `config.lua` are translated when the locale has a matching `preset_<name>` key (name lowercased, spaces as underscores); otherwise the configured name is shown as-is. `ui.title` / `ui.subtitle` in `config.lua`, when set, override the locale's `title` / `subtitle`.
 
 ## Persistence (MySQL)
 

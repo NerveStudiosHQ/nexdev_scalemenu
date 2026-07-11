@@ -85,6 +85,7 @@ RegisterNUICallback('get_config', function(data, cb)
             current = { height = current.height, body = current.body },
             heading = heading,
             ui = cfg.ui or {},
+            locale = cfg.locale or {},
         }
     })
     cb('ok')

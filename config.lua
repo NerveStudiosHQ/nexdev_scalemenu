@@ -8,7 +8,7 @@
 ]]
 
 return {
-    locale = LoadLocale("en"),
+    locale = "en", -- loads locales/<code>.json (en, es, or your own)
 
     commands = {
         openMenu = { enabled = true, command = "scale" },
@@ -96,12 +96,16 @@ return {
 
     -- UI tokens forwarded to the NUI via config_data
     ui = {
-        title = "Character Scale",
-        subtitle = "Adjust your character's height and build",
+        -- Title/subtitle come from the locale (`title` / `subtitle` keys).
+        -- Uncomment to override them for your server regardless of language:
+        -- title = "Character Scale",
+        -- subtitle = "Adjust your character's height and build",
         brand = "#becfff",
         panelBg = "#0B0E13",
         surfaceBg = "#10141B",
         -- Presets affect height only. Body slider is left alone when a preset is applied.
+        -- Names are translated via the locale when a `preset_<name>` key exists
+        -- (lowercased, spaces to underscores); otherwise they display as written.
         presets = {
             { name = "Child",    height = 0.65 },
             { name = "Petite",   height = 0.88 },

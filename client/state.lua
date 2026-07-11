@@ -53,6 +53,14 @@ function NexScale.scalesEqual(a, b)
        and math.abs((a.body   or 1.0) - (b.body   or 1.0)) < 0.001
 end
 
+-- Locale lookup with fallback so a missing key never renders blank.
+function NexScale.L(key, fallback)
+    local l = NexScale.Config.locale
+    local v = l and l[key]
+    if type(v) == 'string' and v ~= '' then return v end
+    return fallback
+end
+
 function NexScale.isAllowedGender(ped)
     local g = NexScale.Config.gender or { male = true, female = true }
     if IsPedMale(ped) then return g.male end

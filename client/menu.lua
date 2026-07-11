@@ -56,7 +56,7 @@ RegisterNetEvent('nex_scalemenu:openMenu', function(currentScale)
     local ped = PlayerPedId()
     if not NexScale.isAllowedGender(ped) then
         SetNotificationTextEntry('STRING')
-        AddTextComponentString('This menu is not available for your character.')
+        AddTextComponentString(NexScale.L('not_allowed_gender', 'This menu is not available for your character.'))
         DrawNotification(false, true)
         return
     end

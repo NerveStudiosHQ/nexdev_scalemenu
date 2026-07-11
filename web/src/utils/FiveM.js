@@ -13,9 +13,8 @@ export function callNui(action, data, handler) {
             },
             current: { height: 1.0, body: 1.0 },
             heading: 0,
+            locale: {},
             ui: {
-              title: 'Character Scale',
-              subtitle: "Adjust your character's height and build",
               brand: '#3ECBFF',
               panelBg: '#0B0E13',
               surfaceBg: '#10141B',

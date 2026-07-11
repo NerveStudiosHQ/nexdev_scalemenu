@@ -15,14 +15,24 @@ function formatHeight(totalInches) {
   return `${ft}'${inch}"`;
 }
 
+// Returns a locale key suffix; displayed via t('build_' + key).
 function bodyDescriptor(b) {
-  if (b < 0.80) return 'Skinny';
-  if (b < 0.93) return 'Lean';
-  if (b < 1.07) return 'Average';
-  if (b < 1.16) return 'Solid';
-  if (b < 1.24) return 'Stocky';
-  return 'Heavy';
+  if (b < 0.80) return 'skinny';
+  if (b < 0.93) return 'lean';
+  if (b < 1.07) return 'average';
+  if (b < 1.16) return 'solid';
+  if (b < 1.24) return 'stocky';
+  return 'heavy';
 }
+
+const BUILD_FALLBACK = {
+  skinny: 'Skinny',
+  lean: 'Lean',
+  average: 'Average',
+  solid: 'Solid',
+  stocky: 'Stocky',
+  heavy: 'Heavy',
+};
 
 function clamp(v, lo, hi) {
   return Math.max(lo, Math.min(hi, v));
@@ -64,8 +74,10 @@ const maxBody = ref(1.3);
 
 const dragging = ref(false);
 
-const title = ref('Character Scale');
-const subtitle = ref("Adjust your character's height and build");
+// Config ui.title / ui.subtitle are optional overrides; when unset the
+// locale strings drive these (keys: title / subtitle).
+const configTitle = ref(null);
+const configSubtitle = ref(null);
 const brandColor = ref('#ffffff');
 const panelBg = ref('#0B0E13');
 const surfaceBg = ref('#10141B');
@@ -73,11 +85,28 @@ const presets = ref(DEFAULT_PRESETS);
 
 const locale = ref({});
 
+// Locale lookup with English fallback so a missing/partial locale file
+// never renders raw keys or blanks.
+function t(key, fallback) {
+  const v = locale.value ? locale.value[key] : undefined;
+  return typeof v === 'string' && v !== '' ? v : fallback;
+}
+
+// Preset names resolve through the locale first (key: preset_<name>),
+// so the default presets translate while custom names display as written.
+function presetLabel(p) {
+  return t(`preset_${String(p.name).toLowerCase().replace(/\s+/g, '_')}`, p.name);
+}
+
+const title = computed(() => configTitle.value || t('title', 'Character Scale'));
+const subtitle = computed(() => configSubtitle.value || t('subtitle', "Adjust your character's height and build"));
+
 const heightLabel = computed(() => formatHeight(currentHeight.value * BASE_INCHES));
 const currentCm = computed(() => Math.round(currentHeight.value * BASE_CM));
 const heightScaleFactor = computed(() => `${currentHeight.value.toFixed(2)}×`);
 
-const bodyLabel = computed(() => bodyDescriptor(currentBody.value));
+const bodyKey = computed(() => bodyDescriptor(currentBody.value));
+const bodyLabel = computed(() => t(`build_${bodyKey.value}`, BUILD_FALLBACK[bodyKey.value]));
 const bodyScaleFactor = computed(() => `${currentBody.value.toFixed(2)}×`);
 const weightLbs = computed(() => Math.round(BASE_LBS * currentHeight.value ** 3 * currentBody.value ** 2));
 const weightKg = computed(() => Math.round(BASE_KG * currentHeight.value ** 3 * currentBody.value ** 2));
@@ -170,6 +199,13 @@ function handleMessage(msg) {
   }
   if (msg.action !== 'config_data' || !msg.data) return;
 
+  // Locale rides along with config_data so translated strings are in place
+  // before the panel becomes visible (no flash of English).
+  const loc = msg.data.locale;
+  if (loc && typeof loc === 'object' && !Array.isArray(loc)) {
+    locale.value = loc;
+  }
+
   const s = msg.data.scaling;
   if (s) {
     if (s.height) {
@@ -191,8 +227,8 @@ function handleMessage(msg) {
   }
   const ui = msg.data.ui;
   if (ui) {
-    if (typeof ui.title === 'string') title.value = ui.title;
-    if (typeof ui.subtitle === 'string') subtitle.value = ui.subtitle;
+    if (typeof ui.title === 'string' && ui.title !== '') configTitle.value = ui.title;
+    if (typeof ui.subtitle === 'string' && ui.subtitle !== '') configSubtitle.value = ui.subtitle;
     if (typeof ui.brand === 'string') brandColor.value = ui.brand;
     if (typeof ui.panelBg === 'string') panelBg.value = ui.panelBg;
     if (typeof ui.surfaceBg === 'string') surfaceBg.value = ui.surfaceBg;
@@ -219,6 +255,10 @@ watch(visible, (v) => {
     loadingTimer = null;
   }
   if (v) {
+    // Re-fetch on every open: the mount-time fetch can race the Lua side
+    // registering its NUI callbacks (page loads at resource start), and this
+    // also refreshes current scale/heading/locale for the new session.
+    callNui('get_config');
     loading.value = true;
     panelVisible.value = false;
     loadingTimer = setTimeout(() => {
@@ -235,7 +275,12 @@ onMounted(() => {
   removeNui = onNui(handleMessage);
   window.addEventListener('keydown', handleKeydown);
   callNui('get_config');
-  callNui('getLocale', {}, (data) => { if (data) locale.value = data; });
+  callNui('getLocale', {}, (data) => {
+    // An empty Lua table json-encodes as [] — only accept a real object.
+    if (data && typeof data === 'object' && !Array.isArray(data) && Object.keys(data).length) {
+      locale.value = data;
+    }
+  });
 });
 
 onBeforeUnmount(() => {
@@ -286,7 +331,7 @@ onBeforeUnmount(() => {
       @click="close"
       class="fixed top-12 right-12 pointer-events-auto top-shell w-12 h-12 flex items-center justify-center text-zinc-300 hover:text-white text-[22px] leading-none transition hover:bg-white/[0.06] active:scale-[0.94] font-sans z-10"
       :style="panelStyle"
-      aria-label="Close"
+      :aria-label="t('close', 'Close')"
     >×</button>
   </Transition>
 
@@ -294,25 +339,25 @@ onBeforeUnmount(() => {
   <Transition name="left">
     <div v-if="panelVisible" class="fixed left-12 top-1/2 -translate-y-1/2 w-[300px] pointer-events-none font-sans z-10" :style="panelStyle">
       <div class="pointer-events-auto side-shell p-7">
-        <div class="text-[14px] font-semibold text-zinc-300">Height</div>
+        <div class="text-[14px] font-semibold text-zinc-300">{{ t('height', 'Height') }}</div>
         <div class="tnum mt-2.5 text-[46px] leading-none font-extrabold tracking-[-0.02em]" :style="{ color: 'var(--brand)' }">{{ heightLabel }}</div>
-        <div class="tnum mt-2 text-[15px] font-semibold" :style="{ color: 'var(--brand)' }">{{ currentCm }} cm</div>
+        <div class="tnum mt-2 text-[15px] font-semibold" :style="{ color: 'var(--brand)' }">{{ currentCm }} {{ t('unit_cm', 'cm') }}</div>
 
         <div class="my-6 h-px bg-white/[0.06]"></div>
 
-        <div class="text-[14px] font-semibold text-zinc-300">Build</div>
+        <div class="text-[14px] font-semibold text-zinc-300">{{ t('build', 'Build') }}</div>
         <div class="mt-2.5 text-[30px] leading-none font-extrabold tracking-[-0.015em]" :style="{ color: 'var(--brand)' }">{{ bodyLabel }}</div>
-        <div class="tnum mt-2 text-[15px] font-semibold" :style="{ color: 'var(--brand)' }">{{ weightLbs }} lbs <span class="text-zinc-500">·</span> {{ weightKg }} kg</div>
+        <div class="tnum mt-2 text-[15px] font-semibold" :style="{ color: 'var(--brand)' }">{{ weightLbs }} {{ t('unit_lbs', 'lbs') }} <span class="text-zinc-500">·</span> {{ weightKg }} {{ t('unit_kg', 'kg') }}</div>
 
         <div class="my-6 h-px bg-white/[0.06]"></div>
 
-        <div class="text-[14px] font-semibold text-zinc-300">Scale</div>
+        <div class="text-[14px] font-semibold text-zinc-300">{{ t('scale', 'Scale') }}</div>
         <div class="mt-2.5 flex items-center justify-between">
-          <span class="text-[14px] font-medium text-zinc-200">Height</span>
+          <span class="text-[14px] font-medium text-zinc-200">{{ t('height', 'Height') }}</span>
           <span class="tnum text-[15px] font-bold" :style="{ color: 'var(--brand)' }">{{ heightScaleFactor }}</span>
         </div>
         <div class="mt-2 flex items-center justify-between">
-          <span class="text-[14px] font-medium text-zinc-200">Body</span>
+          <span class="text-[14px] font-medium text-zinc-200">{{ t('body', 'Body') }}</span>
           <span class="tnum text-[15px] font-bold" :style="{ color: 'var(--brand)' }">{{ bodyScaleFactor }}</span>
         </div>
       </div>
@@ -327,7 +372,7 @@ onBeforeUnmount(() => {
         <!-- Height slider -->
         <div>
           <div class="flex items-baseline justify-between">
-            <span class="text-[14px] font-semibold text-zinc-200">Height</span>
+            <span class="text-[14px] font-semibold text-zinc-200">{{ t('height', 'Height') }}</span>
             <span class="tnum text-[14px] font-semibold" :style="{ color: 'var(--brand)' }">{{ heightLabel }}</span>
           </div>
           <div class="relative mt-3.5 h-6">
@@ -344,7 +389,7 @@ onBeforeUnmount(() => {
         <!-- Body slider -->
         <div class="mt-5">
           <div class="flex items-baseline justify-between">
-            <span class="text-[14px] font-semibold text-zinc-200">Build</span>
+            <span class="text-[14px] font-semibold text-zinc-200">{{ t('build', 'Build') }}</span>
             <span class="text-[14px] font-semibold" :style="{ color: 'var(--brand)' }">{{ bodyLabel }}</span>
           </div>
           <div class="relative mt-3.5 h-6">
@@ -361,7 +406,7 @@ onBeforeUnmount(() => {
         <div class="my-6 h-px bg-white/[0.06]"></div>
 
         <!-- Presets — 2 columns -->
-        <div class="text-[14px] font-semibold text-zinc-300">Presets</div>
+        <div class="text-[14px] font-semibold text-zinc-300">{{ t('presets', 'Presets') }}</div>
         <div class="mt-3.5 grid grid-cols-2 gap-2.5">
           <button
             v-for="p in presets"
@@ -373,7 +418,7 @@ onBeforeUnmount(() => {
               activePresetName === p.name ? 'preset-active' : 'preset-idle'
             ]"
           >
-            {{ p.name }}
+            {{ presetLabel(p) }}
           </button>
         </div>
 
@@ -383,12 +428,12 @@ onBeforeUnmount(() => {
         <div class="grid grid-cols-2 gap-2.5">
           <button type="button" @click="reset"
             class="rounded-full py-3 text-[14px] font-semibold text-zinc-200 border border-white/15 bg-white/[0.02] transition hover:bg-white/[0.07] hover:border-white/25 active:scale-[0.985]">
-            Reset
+            {{ t('reset', 'Reset') }}
           </button>
           <button type="button" @click="confirm"
             class="rounded-full py-3 text-[14px] font-bold tracking-tight text-black transition active:scale-[0.985] confirm-button"
             :style="{ backgroundColor: 'var(--brand)' }">
-            Confirm
+            {{ t('confirm', 'Confirm') }}
           </button>
         </div>
       </div>

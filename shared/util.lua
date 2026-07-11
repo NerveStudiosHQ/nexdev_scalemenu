@@ -32,7 +32,14 @@ function LoadConfig()
         print(('^1[nex_scalemenu] config.lua exec error: %s^7'):format(result))
         return {}
     end
-    return result or {}
+    result = result or {}
+    -- `locale = "en"` in config is just a language code; resolve it to the
+    -- translation table here. A table is kept as-is (old LoadLocale() style).
+    if type(result.locale) ~= 'table' then
+        local lang = type(result.locale) == 'string' and result.locale or 'en'
+        result.locale = LoadLocale(lang)
+    end
+    return result
 end
 
 -- Accepts: nil, number (legacy = height-only), or table { height, body }
