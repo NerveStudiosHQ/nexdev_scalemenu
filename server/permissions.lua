@@ -9,9 +9,9 @@ function NexScale.getDiscordId(source)
     return nil
 end
 
--- Bot token is read from server.cfg: set nex_scalemenu_discord_bot_token "..."
+-- Bot token is read from server.cfg: set nexdev_scalemenu_discord_bot_token "..."
 function NexScale.getDiscordBotToken()
-    return GetConvar('nex_scalemenu_discord_bot_token', '')
+    return GetConvar('nexdev_scalemenu_discord_bot_token', '')
 end
 
 function NexScale.fetchDiscordRoles(discordId)

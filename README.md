@@ -12,7 +12,7 @@ The UI is **pre-built and shipped ready to use** — there is no build step, no 
 - **Preset palette** — Child · Petite · Default · Athletic · Bodybuilder · Giant (fully configurable in `config.lua`).
 - **Live preview** — sliders update the ped immediately; nothing persists until **Confirm**.
 - **Multiplayer sync** — other players see your scale; new joiners get all current scales on connect.
-- **Per-character persistence (MySQL)** — saved via `oxmysql` in the `nex_scalemenu` table (auto-created on first start). Keyed by your framework's character identifier (QBCore/Qbox `citizenid`, ESX `identifier`, license for standalone).
+- **Per-character persistence (MySQL)** — saved via `oxmysql` in the `nexdev_scalemenu` table (auto-created on first start). Keyed by your framework's character identifier (QBCore/Qbox `citizenid`, ESX `identifier`, license for standalone).
 - **Tiered permissions** — disabled by default; when enabled, layered as `defaultPermissions → ACE → identifier whitelist → Discord roles`. Discord roles are looked up live via a bot token (5-minute cache per player).
 - **Gender lock** — restrict to male / female / either.
 - **Weapon block** — disables attack, aim, melee, and weapon-wheel controls while the menu is open.
@@ -26,12 +26,12 @@ The UI is **pre-built and shipped ready to use** — there is no build step, no 
 
 ## Installation
 
-1. Drop the `nex_scalemenu` folder into your `resources/` tree (any subfolder, e.g. `resources/[nex]/`).
+1. Drop the `nexdev_scalemenu` folder into your `resources/` tree (any subfolder, e.g. `resources/[nex]/`).
 2. In `server.cfg`, ensure it **after** `oxmysql` and your framework:
    ```cfg
    ensure oxmysql
    ensure qbx_core           # or es_extended / qb-core / nothing for standalone
-   ensure nex_scalemenu
+   ensure nexdev_scalemenu
    ```
 3. (Optional) Open `config.lua` and adjust ranges, presets, permissions, UI tokens.
 
@@ -74,7 +74,7 @@ return {
         enabled = false,                       -- off by default — everyone can use it
         defaultPermissions = { openSelf = true, resetSelf = true, ... },
         ace = {
-            ["nex_scalemenu.admin"] = { openOther = true, resetOther = true, ... },
+            ["nexdev_scalemenu.admin"] = { openOther = true, resetOther = true, ... },
         },
         whitelist = {
             -- ["license:abcdef..."] = { openSelf = true, ... },
@@ -106,7 +106,7 @@ return {
 ### Granting admin via ACE
 
 ```cfg
-add_ace group.admin nex_scalemenu.admin allow
+add_ace group.admin nexdev_scalemenu.admin allow
 ```
 
 ### Granting via Discord role
@@ -116,7 +116,7 @@ add_ace group.admin nex_scalemenu.admin allow
 3. Invite the bot to your guild with at least the *View Server Members* permission.
 4. In `server.cfg` (not `config.lua` — keeps the token out of the resource folder):
    ```cfg
-   set nex_scalemenu_discord_bot_token "your-bot-token-here"
+   set nexdev_scalemenu_discord_bot_token "your-bot-token-here"
    ```
 5. In `config.lua`:
    ```lua
@@ -148,10 +148,10 @@ Custom presets defined in `config.lua` are translated when the locale has a matc
 
 ## Persistence (MySQL)
 
-Stored in MySQL via `oxmysql`. The `nex_scalemenu` table is auto-created on first start:
+Stored in MySQL via `oxmysql`. The `nexdev_scalemenu` table is auto-created on first start:
 
 ```sql
-CREATE TABLE `nex_scalemenu` (
+CREATE TABLE `nexdev_scalemenu` (
     `identifier` VARCHAR(64) NOT NULL,
     `height`     DECIMAL(5,3) NOT NULL DEFAULT 1.000,
     `body`       DECIMAL(5,3) NOT NULL DEFAULT 1.000,
@@ -172,4 +172,4 @@ For issues, custom changes, or feature requests, contact the developer.
 
 ---
 
-© NEX Development. All rights reserved. Redistribution or resale of this resource is prohibited.
+© NEX.dev. All rights reserved. Redistribution or resale of this resource is prohibited.

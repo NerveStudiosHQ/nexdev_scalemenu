@@ -39,7 +39,7 @@ RegisterNUICallback('save_scale', function(data, cb)
     NexScale.syncedScales[tostring(serverId)] = scale
     NexScale.startScale(serverId, scale)
 
-    TriggerServerEvent('nex_scalemenu:syncScale', scale)
+    TriggerServerEvent('nexdev_scalemenu:syncScale', scale)
     NexScale.preMenuScale = nil
     NexScale.closeMenu()
     -- One-shot snap after the menu freeze lifts so feet land at ground level

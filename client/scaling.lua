@@ -184,7 +184,7 @@ function NexScale.startScale(src, scale)
             if DoesEntityExist(ped) then
                 local ok, err = pcall(NexScale.applyScaleToEntity, ped, s.height, s.body)
                 if not ok then
-                    print(('^1[nex_scalemenu] applyScale failed for %s: %s^7'):format(key, err))
+                    print(('^1[nexdev_scalemenu] applyScale failed for %s: %s^7'):format(key, err))
                 end
                 local speedCfg = NexScale.Config.scaling and NexScale.Config.scaling.scaleSpeed
                 if speedCfg and speedCfg.enabled and ped == PlayerPedId() then

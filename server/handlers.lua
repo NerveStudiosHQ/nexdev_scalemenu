@@ -3,7 +3,7 @@
     confirms a new scale) and the /scale and /resetscale commands.
 ]]
 
-RegisterNetEvent('nex_scalemenu:syncScale', function(scale)
+RegisterNetEvent('nexdev_scalemenu:syncScale', function(scale)
     local src = source
     scale = NormalizeScale(scale)
 
@@ -14,7 +14,7 @@ RegisterNetEvent('nex_scalemenu:syncScale', function(scale)
         NexScale.persistScale(identifier, scale)
     end
 
-    TriggerClientEvent('nex_scalemenu:syncScale', -1, src, scale)
+    TriggerClientEvent('nexdev_scalemenu:syncScale', -1, src, scale)
 end)
 
 local cmd = NexScale.Config.commands
@@ -30,7 +30,7 @@ if cmd and cmd.openMenu and cmd.openMenu.enabled then
                     stored = NexScale.fetchStoredScale(identifier)
                 end
             end
-            TriggerClientEvent('nex_scalemenu:openMenu', id, stored)
+            TriggerClientEvent('nexdev_scalemenu:openMenu', id, stored)
         end
     end, false)
 end
@@ -44,7 +44,7 @@ if cmd and cmd.resetScale and cmd.resetScale.enabled then
             if ok and identifier then
                 NexScale.deleteScale(identifier)
             end
-            TriggerClientEvent('nex_scalemenu:syncScale', -1, id, nil)
+            TriggerClientEvent('nexdev_scalemenu:syncScale', -1, id, nil)
         end
     end, false)
 end

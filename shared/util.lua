@@ -5,12 +5,12 @@ function LoadLocale(lang)
     local path = ('locales/%s.json'):format(lang)
     local raw = LoadResourceFile(GetCurrentResourceName(), path)
     if not raw then
-        print(('^1[nex_scalemenu] locale not found: %s^7'):format(path))
+        print(('^1[nexdev_scalemenu] locale not found: %s^7'):format(path))
         return {}
     end
     local ok, data = pcall(json.decode, raw)
     if not ok or type(data) ~= 'table' then
-        print(('^1[nex_scalemenu] locale parse error in %s^7'):format(path))
+        print(('^1[nexdev_scalemenu] locale parse error in %s^7'):format(path))
         return {}
     end
     return data
@@ -19,17 +19,17 @@ end
 function LoadConfig()
     local chunk = LoadResourceFile(GetCurrentResourceName(), 'config.lua')
     if not chunk then
-        print('^1[nex_scalemenu] config.lua not found^7')
+        print('^1[nexdev_scalemenu] config.lua not found^7')
         return {}
     end
     local fn, err = load(chunk, '@config.lua', 't')
     if not fn then
-        print(('^1[nex_scalemenu] config.lua parse error: %s^7'):format(err))
+        print(('^1[nexdev_scalemenu] config.lua parse error: %s^7'):format(err))
         return {}
     end
     local ok, result = pcall(fn)
     if not ok then
-        print(('^1[nex_scalemenu] config.lua exec error: %s^7'):format(result))
+        print(('^1[nexdev_scalemenu] config.lua exec error: %s^7'):format(result))
         return {}
     end
     result = result or {}

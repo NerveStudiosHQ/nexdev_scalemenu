@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "nex_scalemenu",
+      "name": "nexdev_scalemenu",
       "dependencies": {
         "vue": "^3.4.27",
       },

@@ -1,12 +1,3 @@
---[[
-    ███╗   ██╗███████╗██╗  ██╗     ███████╗ ██████╗ █████╗ ██╗     ███████╗
-    ████╗  ██║██╔════╝╚██╗██╔╝     ██╔════╝██╔════╝██╔══██╗██║     ██╔════╝
-    ██╔██╗ ██║█████╗   ╚███╔╝█████╗███████╗██║     ███████║██║     █████╗
-    ██║╚██╗██║██╔══╝   ██╔██╗╚════╝╚════██║██║     ██╔══██║██║     ██╔══╝
-    ██║ ╚████║███████╗██╔╝ ██╗     ███████║╚██████╗██║  ██║███████╗███████╗
-    ╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝     ╚══════╝ ╚═════╝╚═╝  ╚═╝╚══════╝╚══════╝
-]]
-
 return {
     locale = "en", -- loads locales/<code>.json (en, es, or your own)
 
@@ -65,7 +56,7 @@ return {
 
         -- FiveM ACE permissions
         ace = {
-            ["nex_scalemenu.admin"] = {
+            ["nexdev_scalemenu.admin"] = {
                 openSelf = true,
                 openOther = true,
                 resetSelf = true,
@@ -79,7 +70,7 @@ return {
         },
 
         -- Discord role-based permissions.
-        --   Bot token goes in server.cfg (not here): set nex_scalemenu_discord_bot_token "..."
+        --   Bot token goes in server.cfg (not here): set nexdev_scalemenu_discord_bot_token "..."
         --   Requires a Discord bot in your guild with the "View Server Members" intent.
         --   Guild ID:  enable Developer Mode in Discord, right-click your server icon, "Copy Server ID"
         --   Role IDs:  right-click a role in Server Settings → Roles → "Copy Role ID"

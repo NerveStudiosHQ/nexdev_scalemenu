@@ -11,7 +11,7 @@
 ]]
 
 local SCHEMA = [[
-CREATE TABLE IF NOT EXISTS `nex_scalemenu` (
+CREATE TABLE IF NOT EXISTS `nexdev_scalemenu` (
     `identifier` VARCHAR(64) NOT NULL,
     `height` DECIMAL(5,3) NOT NULL DEFAULT 1.000,
     `body` DECIMAL(5,3) NOT NULL DEFAULT 1.000,
@@ -25,7 +25,7 @@ local function ensureSchema()
         MySQL.query.await(SCHEMA)
     end)
     if not ok then
-        print(('^1[nex_scalemenu] failed to ensure schema: %s^7'):format(err))
+        print(('^1[nexdev_scalemenu] failed to ensure schema: %s^7'):format(err))
     end
 end
 
@@ -33,7 +33,7 @@ function NexScale.fetchStoredScale(identifier)
     if not identifier then return nil end
     local ok, row = pcall(function()
         return MySQL.single.await(
-            'SELECT `height`, `body` FROM `nex_scalemenu` WHERE `identifier` = ?',
+            'SELECT `height`, `body` FROM `nexdev_scalemenu` WHERE `identifier` = ?',
             { identifier }
         )
     end)
@@ -50,23 +50,23 @@ function NexScale.persistScale(identifier, scale)
     end
     local ok, err = pcall(function()
         MySQL.query.await([[
-            INSERT INTO `nex_scalemenu` (`identifier`, `height`, `body`)
+            INSERT INTO `nexdev_scalemenu` (`identifier`, `height`, `body`)
             VALUES (?, ?, ?)
             ON DUPLICATE KEY UPDATE `height` = VALUES(`height`), `body` = VALUES(`body`)
         ]], { identifier, normalized.height, normalized.body })
     end)
     if not ok then
-        print(('^1[nex_scalemenu] persistScale failed: %s^7'):format(err))
+        print(('^1[nexdev_scalemenu] persistScale failed: %s^7'):format(err))
     end
 end
 
 function NexScale.deleteScale(identifier)
     if not identifier then return end
     local ok, err = pcall(function()
-        MySQL.query.await('DELETE FROM `nex_scalemenu` WHERE `identifier` = ?', { identifier })
+        MySQL.query.await('DELETE FROM `nexdev_scalemenu` WHERE `identifier` = ?', { identifier })
     end)
     if not ok then
-        print(('^1[nex_scalemenu] deleteScale failed: %s^7'):format(err))
+        print(('^1[nexdev_scalemenu] deleteScale failed: %s^7'):format(err))
     end
 end
 
@@ -79,10 +79,10 @@ function onPlayerLoaded(identifier, source)
         NexScale.scaledPlayers[tostring(source)] = NormalizeScale(stored)
     end
 
-    TriggerClientEvent('nex_scalemenu:syncCurrentScaling', source, NexScale.scaledPlayers)
+    TriggerClientEvent('nexdev_scalemenu:syncCurrentScaling', source, NexScale.scaledPlayers)
 
     if stored and not IsDefaultScale(stored) then
-        TriggerClientEvent('nex_scalemenu:syncScale', -1, source, stored)
+        TriggerClientEvent('nexdev_scalemenu:syncScale', -1, source, stored)
     end
 end
 

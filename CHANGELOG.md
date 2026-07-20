@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to **nex_scalemenu** are documented here.
+All notable changes to **nexdev_scalemenu** are documented here.
 This project follows [Semantic Versioning](https://semver.org/).
 
 ## v1.0.4
@@ -34,7 +34,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - **Discord bot token moved to `server.cfg` ** Add
-  `set nex_scalemenu_discord_bot_token "token"`
+  `set nexdev_scalemenu_discord_bot_token "token"`
   
 ## v1.0.2
 

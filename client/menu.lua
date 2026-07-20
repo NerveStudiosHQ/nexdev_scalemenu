@@ -15,13 +15,13 @@ end
 
 -- Sync events ──────────────────────────────────────────────────────────────
 
-RegisterNetEvent('nex_scalemenu:syncCurrentScaling', function(players)
+RegisterNetEvent('nexdev_scalemenu:syncCurrentScaling', function(players)
     for k, v in pairs(players) do
-        TriggerEvent('nex_scalemenu:syncScale', tonumber(k), v)
+        TriggerEvent('nexdev_scalemenu:syncScale', tonumber(k), v)
     end
 end)
 
-RegisterNetEvent('nex_scalemenu:syncScale', function(src, scale)
+RegisterNetEvent('nexdev_scalemenu:syncScale', function(src, scale)
     scale = NormalizeScale(scale)
     local key = tostring(src)
     local isLocal = src == GetPlayerServerId(PlayerId())
@@ -52,7 +52,7 @@ RegisterNetEvent('nex_scalemenu:syncScale', function(src, scale)
     end
 end)
 
-RegisterNetEvent('nex_scalemenu:openMenu', function(currentScale)
+RegisterNetEvent('nexdev_scalemenu:openMenu', function(currentScale)
     local ped = PlayerPedId()
     if not NexScale.isAllowedGender(ped) then
         SetNotificationTextEntry('STRING')
