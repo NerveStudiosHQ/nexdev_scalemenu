@@ -7,3 +7,6 @@ Thumbs.db
 
 # Node / Bun build artifacts (NUI source build dir)
 node_modules/
+
+# Build artifact written by .github/scripts during a release run
+release-notes.md
