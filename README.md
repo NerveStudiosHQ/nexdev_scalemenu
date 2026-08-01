@@ -1,4 +1,4 @@
-# NEX Scale Menu
+# nexdev_scalemenu
 
 A FiveM resource that lets players adjust their character's **height** and **build** in real-time through a modern NUI, with a cinematic camera, drag-to-rotate, presets, and a permissions stack covering ACE, identifier whitelist, and Discord roles.
 
